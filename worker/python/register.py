@@ -1,5 +1,6 @@
 
 from oci import OCI
+from category_hierarchy import build_category_hierarchy
 
 import pandas as pd
 
@@ -172,8 +173,9 @@ with OCI(base64_wallet_text=encoded_data,
         "table_measure",
         "measure_attribute",
         "measurelist",
-        "table_tag",
-        "taglist",
+        "category_closure",
+        "table_category",
+        "category_nodes",
         "table_region",
         "table_regiontype",
         "table_time",
@@ -235,7 +237,7 @@ with OCI(base64_wallet_text=encoded_data,
 
 
     # 統計データの一覧
-    table_tags = []
+    category_tables = []
     for item in get_datas(files = Path(f"{src_dir}/tables").glob("*.*")):
         
         table = item["data"]
@@ -248,18 +250,15 @@ with OCI(base64_wallet_text=encoded_data,
         if len(tablelist) > 0:
             oci.insert_from_df(name = "tablelist", df = tablelist, source = item["filename"])
 
-            table_tags.append(table.pipe(select, names = ["STATDISPID", "^STATISTICS_NAME_SPEC."]) \
-                            .melt(id_vars = "STATDISPID", value_name = "TAG_NAME") \
-                            .pipe(select, names = ["STATDISPID", "TAG_NAME"]) \
-                            .fillna("") \
-                            .pipe(lambda df: df[df["TAG_NAME"] != ""]) \
-                            .drop_duplicates()                            
-        )
+            category_tables.append(table.pipe(select, names = ["statcode", "STATDISPID", "^STATISTICS_NAME_SPEC."]))
 
 
 
-    oci.insert_from_df(name = "taglist", df = pd.concat(table_tags)[["TAG_NAME"]].drop_duplicates())
-    [oci.insert_from_df(name = "table_tag", df = table_tag) for table_tag in table_tags]
+    # 提供分類の階層（category_nodes / table_category / category_closure）
+    nodes, links, closure = build_category_hierarchy(pd.concat(category_tables))
+    oci.insert_from_df(name = "category_nodes", df = nodes)
+    oci.insert_from_df(name = "table_category", df = links)
+    oci.insert_from_df(name = "category_closure", df = closure)
 
 
 
