@@ -371,8 +371,6 @@
 "前年比増減率（既存店）","comparison","year_over_year"
 "前年比（伸び率）","comparison","year_over_year"
 "前年比（伸び率）","statistic","rate"
-"前年比（総トン数）","comparison","year_over_year"
-"前年比（隻数）","comparison","year_over_year"
 "前月比","comparison","previous_period"
 "前月比・前年比・前年度比","comparison","fiscal_year_over_year"
 "前月比・前年比・前年度比","comparison","previous_period"
